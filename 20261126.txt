@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>台灣精選景點導覽 - 多層級選單</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-border: #084c46;       /* 【新增】第一層主選單背景(#0f766e)的同色系加深框線色 */
+      --submenu-bg: #e6f7f4;           /* 【新增】子選單外框的淺青綠背景色 */
+      --submenu-border: #4db6ac;       /* 【新增】子選單外框背景(#e6f7f4)的同色系加深框線色 */
+      --subitem-bg: #f2fbf9;           /* 【新增】子選單項目的極淺青綠背景色 */
+      --subitem-border: #99d5c9;       /* 【新增】子選單項目背景(#f2fbf9)的同色系加深框線色 */
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --bg-page: #f8fafc;
+      --surface: #ffffff;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    /* 導覽列外框 */
+    .navbar {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 68px;
+    }
+
+    .brand {
+      color: #ffffff;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-decoration: none;
+    }
+
+    .menu-toggle {
+      display: none;
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      font-size: 1.25rem;
+      padding: 6px 12px;
+      border-radius: 5%;              /* 【修改】手機版漢堡按鈕同步改為 5% 圓角 */
+      cursor: pointer;
+    }
+
+    /* 多層級選單核心樣式 */
+    ul {
+      list-style: none;
+    }
+
+    .menu {
+      display: flex;
+      gap: 10px;
+    }
+
+    .menu li {
+      position: relative;
+    }
+
+    /* 第一層主選單按鈕 */
+    .menu > li > a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 18px;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 1rem;
+      font-weight: 500;
+      background-color: var(--primary);          /* 【新增】設定第一層選單獨立底色，以利搭配同色系加深框線 */
+      border: 2px solid var(--primary-border);   /* 【新增】採用 2px 同背景(#0f766e)加深色系(#084c46)框線 */
+      border-radius: 5%;                         /* 【修改】將原本 8px 圓角改為 5% 圓角 */
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .menu > li > a:hover,
+    .menu > li:hover > a {
+      background-color: var(--primary-dark);     /* 【修改】懸停時背景加深為 #115e59 */
+      border-color: #042f2c;                     /* 【新增】懸停時框線同步加深為更深青綠色(#042f2c) */
+    }
+
+    /* 第一層下拉指標 */
+    .menu > li.has-sub > a::after {
+      content: "▾";
+      font-size: 0.85em;
+      opacity: 0.9;
+    }
+
+    /* 第二層子選單外框 */
+    .menu ul {
+      position: absolute;
+      top: 105%;                                 /* 【修改】從上層選單底部往下 5% 處開始顯示（100%高度 + 5%間距） */
+      left: 5%;                                  /* 【修改】從上層選單左側往右 5% 處開始顯示，達成「右下方各 5%」定位 */
+      min-width: 195px;
+      background-color: var(--submenu-bg);       /* 【修改】改用淺青綠背景(#e6f7f4)，讓同色系加深框線更明顯 */
+      border: 2px solid var(--submenu-border);   /* 【修改】將原本 1px 淺灰框線改為 2px 同背景加深色系(#4db6ac)框線 */
+      border-radius: 5%;                         /* 【修改】將原本 10px 圓角改為 5% 圓角 */
+      box-shadow: var(--shadow-lg);
+      padding: 8px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(6px);
+      transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
+      z-index: 20;
+    }
+
+    /* 第二層透明緩衝區：填補 top: 105% 與 left: 5% 產生的空隙，防止滑鼠移動時選單意外收合 */
+    .menu > li > ul::before {
+      content: "";
+      position: absolute;
+      top: -14px;                                /* 【新增】向上延伸覆蓋 5% 垂直間距 */
+      left: -5%;                                 /* 【新增】向左對齊上層選單邊緣 */
+      width: 105%;
+      height: 16px;
+    }
+
+    /* 第三層側邊展開子選單 */
+    .menu ul li > ul {
+      top: 5%;                                   /* 【修改】相對上層子選單頂部往下 5% 處開始顯示 */
+      left: 105%;                                /* 【修改】相對上層子選單右側往右 5% 處開始顯示（100%寬度 + 5%間距） */
+      z-index: 30;
+    }
+
+    /* 第三層透明緩衝區：填補 left: 105% 與 top: 5% 產生的空隙 */
+    .menu ul li > ul::before {
+      content: "";
+      position: absolute;
+      top: -5%;                                  /* 【新增】向上對齊上層項目邊緣 */
+      left: -18px;                               /* 【新增】向左延伸覆蓋 5% 水平間距 */
+      width: 20px;
+      height: 105%;
+    }
+
+    .menu li:hover > ul,
+    .menu li:focus-within > ul {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .menu ul li + li {
+      margin-top: 6px;                           /* 【新增】子選單項目之間保留間距，讓各自 2px 框線與 5% 圓角清晰可見 */
+    }
+
+    /* 子選單超連結項目 */
+    .menu ul a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 0.95rem;
+      background-color: var(--subitem-bg);       /* 【新增】子選單項目設定極淺青綠背景(#f2fbf9) */
+      border: 2px solid var(--subitem-border);   /* 【新增】採用 2px 同背景(#f2fbf9)加深色系(#99d5c9)框線 */
+      border-radius: 5%;                         /* 【修改】將原本 6px 圓角改為 5% 圓角 */
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, padding-left 0.18s ease;
+    }
+
+    .menu ul a:hover {
+      background-color: var(--primary);          /* 【修改】懸停時改為深青綠背景(#0f766e) */
+      border-color: var(--primary-border);       /* 【新增】懸停時框線同步變為同背景加深色系(#084c46) */
+      color: #ffffff;                            /* 【修改】搭配深色背景將文字改為白色以維持高對比 */
+      padding-left: 18px;
+      font-weight: 600;
+    }
+
+    /* 第二層右側展開指標 */
+    .menu ul li.has-sub > a::after {
+      content: "▸";
+      font-size: 0.85em;
+      color: inherit;                            /* 【修改】繼承文字顏色，使懸停變白字時箭頭同步變白 */
+    }
+
+    /* 主內容展示區 */
+    .hero {
+      max-width: 900px;
+      margin: 48px auto;
+      padding: 0 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 36px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid #e2e8f0;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--submenu-bg);
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .card h1 {
+      font-size: 1.75rem;
+      margin-bottom: 12px;
+      color: var(--text-main);
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    /* 手機版 RWD 響應式設計 */
+    @media (max-width: 768px) {
+      .menu-toggle {
+        display: block;
+      }
+
+      .nav-container {
+        flex-wrap: wrap;
+        padding-top: 12px;
+        padding-bottom: 12px;
+      }
+
+      .menu {
+        display: none;
+        flex-direction: column;
+        width: 100%;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .menu.open {
+        display: flex;
+      }
+
+      .menu ul,
+      .menu ul li > ul {
+        position: static;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        box-shadow: none;
+        margin-top: 5%;                          /* 【修改】手機版展開時維持上方 5% 偏移間距 */
+        margin-left: 5%;                         /* 【修改】手機版展開時維持右方 5% 偏移縮排 */
+        border: 2px solid var(--submenu-border); /* 【修改】手機版子選單同樣保留 2px 同背景加深色系框線 */
+        border-radius: 5%;                       /* 【修改】手機版子選單保留 5% 圓角 */
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="#" class="brand">台灣景點導覽</a>
+      <button class="menu-toggle" aria-label="切換選單" onclick="document.querySelector('.menu').classList.toggle('open')">☰</button>
+
+      <ul class="menu">
+        <li class="has-sub">
+          <a href="#">台北景點</a>
+          <ul>
+            <li><a href="#" data-region="台北景點" data-desc="台北最具代表性的地標建築，擁有高空觀景台與大型購物中心，跨年煙火聞名國際。">台北101</a></li>
+            <li><a href="#" data-region="台北景點" data-desc="保存完整的百年巴洛克式街屋與傳統南北貨商圈，近年融合文創咖啡館與手作工坊。">迪化街</a></li>
+            <li><a href="#" data-region="台北景點" data-desc="台北規模最大的觀光夜市之一，以大雞排、蚵仔煎與各式傳統小吃深受旅客喜愛。">士林夜市</a></li>
+          </ul>
+        </li>
+
+        <li class="has-sub">
+          <a href="#">澎湖景點</a>
+          <ul>
+            <li><a href="#" data-region="澎湖景點" data-desc="連接白沙與西嶼兩大島嶼的跨海大橋，拱門造型是造訪澎湖必拍的經典地標。">澎湖跨海大橋</a></li>
+            <li><a href="#" data-region="澎湖景點" data-desc="退潮時才會浮現的 S 型礫石步道，宛如摩西分海般的自然奇景。">奎壁山摩西分海</a></li>
+            <li class="has-sub">
+              <a href="#">七美鄉精選</a>
+              <ul>
+                <li><a href="#" data-region="澎湖・七美鄉" data-desc="由玄武岩與珊瑚礁砌成的雙心造型捕魚石滬，象徵浪漫愛情的知名地景。">雙心石滬</a></li>
+                <li><a href="#" data-region="澎湖・七美鄉" data-desc="經海浪長期侵蝕而成的天然海蝕平台，從懸崖俯瞰神似縮小版的台灣本島。">小台灣</a></li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+
+        <li class="has-sub">
+          <a href="#">高雄景點</a>
+          <ul>
+            <li><a href="#" data-region="高雄景點" data-desc="由舊港口倉庫群轉型而成的藝術特區，結合大型戶外裝置藝術、展覽與輕軌風光。">駁二藝術特區</a></li>
+            <li><a href="#" data-region="高雄景點" data-desc="全台第一座水平旋轉景觀橋，每日定時開啟旋轉秀，串聯蓬萊商港與棧庫群。">大港橋</a></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="hero">
+    <div class="card">
+      <span class="badge" id="spot-region">ch9-2 CSS 多層級選單改良版</span>
+      <h1 id="spot-title">請從上方選單選擇想探索的景點</h1>
+      <p id="spot-desc">將滑鼠移至「台北景點」、「澎湖景點」或「高雄景點」即可展開具備 5% 圓角、2px 同色系加深框線，以及右下方各 5% 偏移顯示的子選單。</p>
+    </div>
+  </main>
+
+  <script>
+    document.querySelectorAll('.menu a[data-desc]').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.getElementById('spot-region').textContent = link.dataset.region;
+        document.getElementById('spot-title').textContent = link.textContent;
+        document.getElementById('spot-desc').textContent = link.dataset.desc;
+        document.querySelector('.menu').classList.remove('open');
+      });
+    });
+  </script>
+
+</body>
+</html>
